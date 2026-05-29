@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  # PostgreSQL база данных
+  postgres:
+    image: postgres:15
+    container_name: college_diary_postgres
+    environment:
+      POSTGRES_DB: college_diary
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: l1751sq2233
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - college_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Веб-приложение
+  web:
+    build: .
+    container_name: college_diary_web
+    environment:
+      DATABASE_URL: postgresql://postgres:l1751sq2233@postgres:5432/college_diary
+      SECRET_KEY: your-super-secret-key-change-this
+      FLASK_DEBUG: 'False'
+    volumes:
+      - ./uploads:/app/uploads
+      - ./backups:/app/backups
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - college_network
+    restart: unless-stopped
+
+  # pgAdmin (опционально)
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: college_diary_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@college.ru
+      PGADMIN_DEFAULT_PASSWORD: admin123
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - college_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  college_network:
+    driver: bridge

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h3><i class="bi bi-journal"></i> Домашние задания - {{ group.name }}</h3>
+    </div>
+    <div class="card-body">
+        {% if homeworks %}
+            {% for homework in homeworks %}
+            <div class="card mb-3">
+                <div class="card-header">
+                    <strong>{{ homework.subject }}</strong> - до {{ homework.deadline }}
+                    <small class="text-muted">(создано: {{ homework.created_at.strftime('%d.%m.%Y') }})</small>
+                </div>
+                <div class="card-body">
+                    <p>{{ homework.description }}</p>
+                    {% if homework.file_path %}
+                    <a href="{{ url_for('static', filename='../' + homework.file_path) }}" class="btn btn-sm btn-info" target="_blank">
+                        <i class="bi bi-paperclip"></i> Скачать файл
+                    </a>
+                    {% endif %}
+                    
+                    {% if current_user.role == 'student' %}
+                        {% set submission = submissions.get(homework.id) %}
+                        {% if submission %}
+                            <div class="alert alert-success mt-2">
+                                <i class="bi bi-check-circle"></i> Задание отправлено: {{ submission.submitted_at.strftime('%d.%m.%Y %H:%M') }}
+                                {% if submission.grade %}
+                                <br><strong>Оценка:</strong> {{ submission.grade }}
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <form method="post" action="{{ url_for('homework.submit_homework', homework_id=homework.id) }}" enctype="multipart/form-data" class="mt-2">
+                                <div class="row">
+                                    <div class="col-md-8">
+                                        <textarea name="comment" class="form-control" placeholder="Комментарий"></textarea>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="file" name="file" class="form-control mb-2">
+                                        <button type="submit" class="btn btn-success w-100">Отправить задание</button>
+                                    </div>
+                                </div>
+                            </form>
+                        {% endif %}
+                    {% elif current_user.role == 'teacher' %}
+                        <button class="btn btn-sm btn-warning mt-2" type="button" data-bs-toggle="collapse" data-bs-target="#submissions{{ homework.id }}">
+                            <i class="bi bi-people"></i> Просмотреть работы
+                        </button>
+                        <div class="collapse mt-2" id="submissions{{ homework.id }}">
+                            <div class="card card-body">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr><th>Студент</th><th>Дата сдачи</th><th>Оценка</th><th>Действие</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for sub in homework.submissions %}
+                                        <tr>
+                                            <td>{{ sub.student.full_name }}</td>
+                                            <td>{{ sub.submitted_at.strftime('%d.%m.%Y') if sub.submitted_at else 'Не сдано' }}</td>
+                                            <td>{{ sub.grade or '-' }}</td>
+                                            <td>
+                                                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#gradeModal{{ sub.id }}">
+                                                    Оценить
+                                                </button>
+                                                {% if sub.file_path %}
+                                                <a href="{{ url_for('homework.download_submission', submission_id=sub.id) }}" class="btn btn-sm btn-info">Скачать</a>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p>Пока нет домашних заданий</p>
+        {% endif %}
+    </div>
+</div>
+
+{% for homework in homeworks %}
+    {% for sub in homework.submissions %}
+    <div class="modal fade" id="gradeModal{{ sub.id }}" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Оценить работу {{ sub.student.full_name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="post" action="{{ url_for('homework.grade_homework', submission_id=sub.id) }}">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label>Оценка</label>
+                            <select name="grade" class="form-select">
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label>Комментарий преподавателя</label>
+                            <textarea name="teacher_comment" class="form-control"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">Сохранить</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+{% endfor %}
+{% endblock %}

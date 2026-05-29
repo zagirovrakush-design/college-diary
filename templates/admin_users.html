@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .role-section {
+        margin-bottom: 30px;
+    }
+    .role-header {
+        background: #2c3e50;
+        color: white;
+        padding: 10px 15px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+    }
+    .role-badge {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    .role-admin { background: #dc3545; color: white; }
+    .role-zavuch { background: #fd7e14; color: white; }
+    .role-kurator { background: #6f42c1; color: white; }
+    .role-teacher { background: #007bff; color: white; }
+    .role-student { background: #28a745; color: white; }
+    
+    .btn-sm {
+        padding: 2px 8px;
+        font-size: 12px;
+        margin: 2px;
+    }
+    
+    .role-select {
+        width: 130px;
+        display: inline-block;
+        padding: 4px 8px;
+        font-size: 12px;
+        border-radius: 6px;
+    }
+    
+    .export-buttons {
+        margin-bottom: 20px;
+        display: flex;
+        gap: 10px;
+    }
+</style>
+
+<div class="card">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h3 class="mb-0"><i class="bi bi-people"></i> Управление пользователями</h3>
+        <div>
+            <a href="{{ url_for('admin.export_users') }}" class="btn btn-light btn-sm">
+                <i class="bi bi-file-excel"></i> Экспорт CSV
+            </a>
+            <a href="{{ url_for('admin.export_users_print') }}" class="btn btn-light btn-sm" target="_blank">
+                <i class="bi bi-printer"></i> Версия для печати
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i>
+            <strong>Информация о паролях:</strong> Пароли хранятся в зашифрованном виде. 
+            Для выдачи учётной записи используйте кнопку <strong>"Сбросить пароль"</strong> - 
+            пароль станет <code>pass</code>. После выдачи пользователь сможет сменить пароль 
+            самостоятельно в личном кабинете.
+        </div>
+        
+        {% if current_user.role == 'admin' %}
+        <div class="alert alert-warning">
+            <i class="bi bi-shield-lock"></i>
+            <strong>Вы администратор:</strong> Вы можете изменять роли пользователей с помощью выпадающего списка.
+        </div>
+        {% endif %}
+        
+        <div class="export-buttons">
+            <button class="btn btn-success btn-sm" onclick="window.print()">
+                <i class="bi bi-printer"></i> Распечатать страницу
+            </button>
+        </div>
+        
+        {% for role_name, users in users_by_role.items() %}
+            {% if users %}
+            <div class="role-section">
+                <div class="role-header">
+                    <h4 class="mb-0">
+                        <i class="bi 
+                            {% if role_name == 'admin' %}bi-shield-lock{% elif role_name == 'zavuch' %}bi-star{% elif role_name == 'kurator' %}bi-people{% elif role_name == 'teacher' %}bi-chalkboard{% else %}bi-person-badge{% endif %}
+                        "></i>
+                        {{ role_name|upper }}
+                        <span class="badge bg-light text-dark ms-2">{{ users|length }}</span>
+                    </h4>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>ФИО</th>
+                                <th>Логин</th>
+                                <th>Роль</th>
+                                <th>Email</th>
+                                <th>Телефон</th>
+                                <th>Группа</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr>
+                                <td>{{ user.id }}</td>
+                                <td><strong>{{ user.full_name }}</strong></td>
+                                <td><code>{{ user.username }}</code></td>
+                                <td>
+                                    {% if current_user.role == 'admin' and user.id != current_user.id %}
+                                    <form method="post" action="{{ url_for('admin.change_role', user_id=user.id) }}" style="display: inline;">
+                                        <select name="role" class="form-select form-select-sm role-select" onchange="this.form.submit()">
+                                            <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>👑 Админ</option>
+                                            <option value="zavuch" {% if user.role == 'zavuch' %}selected{% endif %}>📚 Завуч</option>
+                                            <option value="kurator" {% if user.role == 'kurator' %}selected{% endif %}>👥 Куратор</option>
+                                            <option value="teacher" {% if user.role == 'teacher' %}selected{% endif %}>👨‍🏫 Преподаватель</option>
+                                            <option value="student" {% if user.role == 'student' %}selected{% endif %}>🎓 Студент</option>
+                                        </select>
+                                    </form>
+                                    {% else %}
+                                    <span class="role-badge role-{{ user.role }}">{{ user.role }}</span>
+                                    {% endif %}
+                                 </td>
+                                <td>{{ user.email or '—' }}</td>
+                                <td>{{ user.phone or '—' }}</td>
+                                <td>
+                                    {% if user.group %}
+                                        {{ user.group.name }}
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                 </td>
+                                <td>
+                                    <form method="post" action="{{ url_for('admin.reset_password', user_id=user.id) }}" style="display: inline-block;">
+                                        <button type="submit" class="btn btn-warning btn-sm" 
+                                                onclick="return confirm('Сбросить пароль для {{ user.full_name }} на \'pass\'?')"
+                                                title="Сбросить пароль на 'pass'">
+                                            <i class="bi bi-arrow-repeat"></i> Сброс
+                                        </button>
+                                    </form>
+                                    
+                                    <button class="btn btn-info btn-sm" 
+                                            onclick="showSetPasswordModal({{ user.id }}, '{{ user.full_name }}')"
+                                            title="Установить произвольный пароль">
+                                        <i class="bi bi-key"></i> Уст. пароль
+                                    </button>
+                                 </td>
+                             </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
+        
+        <div class="alert alert-secondary mt-3">
+            <i class="bi bi-lightbulb"></i>
+            <strong>Как выдавать учётные записи:</strong>
+            <ol class="mt-2 mb-0">
+                <li>Найдите пользователя в таблице выше</li>
+                <li>Нажмите "Сброс" - пароль станет <code>pass</code></li>
+                <li>Сообщите пользователю его <strong>логин</strong> (указан в таблице) и временный пароль <strong>pass</strong></li>
+                <li>После первого входа пользователь сможет сменить пароль в Личном кабинете</li>
+                <li><strong>Только администратор</strong> может изменить роль пользователя в выпадающем списке</li>
+            </ol>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для установки пароля -->
+<div class="modal fade" id="setPasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Установить пароль</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" id="setPasswordForm">
+                <div class="modal-body">
+                    <p>Пользователь: <strong id="modalUserName"></strong></p>
+                    <div class="mb-3">
+                        <label class="form-label">Новый пароль</label>
+                        <input type="text" name="new_password" class="form-control" required minlength="4" value="pass">
+                        <small class="text-muted">Минимум 4 символа. Рекомендуемый: pass</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function showSetPasswordModal(userId, userName) {
+    const modal = document.getElementById('setPasswordModal');
+    const form = document.getElementById('setPasswordForm');
+    const userNameSpan = document.getElementById('modalUserName');
+    
+    userNameSpan.textContent = userName;
+    form.action = `/admin/user/${userId}/set_password`;
+    
+    const bootstrapModal = new bootstrap.Modal(modal);
+    bootstrapModal.show();
+}
+</script>
+{% endblock %}

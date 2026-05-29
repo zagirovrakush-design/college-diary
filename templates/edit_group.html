@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h3><i class="bi bi-pencil-square"></i> Редактирование группы</h3>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Название группы</label>
+                        <input type="text" class="form-control" id="name" name="name" value="{{ group.name }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="teacher_id" class="form-label">Классный руководитель</label>
+                        <select class="form-select" id="teacher_id" name="teacher_id" required>
+                            <option value="">Выберите преподавателя</option>
+                            {% for teacher in teachers %}
+                            <option value="{{ teacher.id }}" {% if group.teacher_id == teacher.id %}selected{% endif %}>
+                                {{ teacher.full_name }} ({{ teacher.username }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="kurator_id" class="form-label">Куратор группы</label>
+                        <select class="form-select" id="kurator_id" name="kurator_id">
+                            <option value="">Не назначать куратора</option>
+                            {% for kurator in kurators %}
+                            <option value="{{ kurator.id }}" {% if group.kurator_id == kurator.id %}selected{% endif %}>
+                                {{ kurator.full_name }} ({{ kurator.username }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Куратор будет иметь доступ к просмотру группы</small>
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Текущий куратор:</strong>
+                        {% if group.kurator %}
+                            {{ group.kurator.full_name }}
+                        {% else %}
+                            Не назначен
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Сохранить изменения
+                        </button>
+                        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Отмена
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

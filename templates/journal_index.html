@@ -1,0 +1,616 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .journal-container {
+        display: flex;
+        gap: 20px;
+        min-height: calc(100vh - 100px);
+    }
+    
+    .sidebar {
+        width: 280px;
+        background: linear-gradient(135deg, #2c3e50, #1a252f);
+        border-radius: 16px;
+        padding: 20px;
+        height: fit-content;
+        position: sticky;
+        top: 20px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    
+    .sidebar h5 {
+        color: white;
+        margin-bottom: 20px;
+        font-weight: 600;
+        border-bottom: 2px solid #3498db;
+        padding-bottom: 10px;
+    }
+    
+    .group-btn {
+        background: rgba(255,255,255,0.1);
+        color: white;
+        border: none;
+        padding: 12px 15px;
+        border-radius: 12px;
+        width: 100%;
+        text-align: left;
+        margin-bottom: 8px;
+        transition: all 0.3s;
+        cursor: pointer;
+        font-weight: 500;
+    }
+    
+    .group-btn:hover {
+        background: #3498db;
+        transform: translateX(5px);
+    }
+    
+    .group-btn.active {
+        background: #3498db;
+        box-shadow: 0 4px 15px rgba(52,152,219,0.3);
+    }
+    
+    .subjects-list {
+        margin-left: 15px;
+        margin-top: 5px;
+        margin-bottom: 15px;
+    }
+    
+    .subject-btn {
+        background: rgba(255,255,255,0.08);
+        color: #ecf0f1;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 8px;
+        width: 100%;
+        text-align: left;
+        margin-bottom: 5px;
+        font-size: 14px;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+    
+    .subject-btn:hover {
+        background: #2980b9;
+        padding-left: 20px;
+    }
+    
+    .subject-btn.active {
+        background: #2980b9;
+    }
+    
+    .journal-content {
+        flex: 1;
+        background: white;
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        overflow-x: auto;
+    }
+    
+    .journal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #e9ecef;
+    }
+    
+    .journal-header h3 {
+        margin: 0;
+        color: #2c3e50;
+        font-weight: 600;
+    }
+    
+    .btn-add-column {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border: none;
+        padding: 10px 20px;
+        border-radius: 25px;
+        color: white;
+        font-weight: 500;
+        transition: transform 0.2s;
+    }
+    
+    .btn-add-column:hover {
+        transform: scale(1.02);
+        color: white;
+    }
+    
+    .journal-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    
+    .journal-table th {
+        background: linear-gradient(135deg, #2c3e50, #34495e);
+        color: white;
+        padding: 12px 8px;
+        font-weight: 600;
+        text-align: center;
+        border: 1px solid #3d566e;
+    }
+    
+    .journal-table td {
+        padding: 10px 8px;
+        text-align: center;
+        border: 1px solid #e9ecef;
+        vertical-align: middle;
+    }
+    
+    .journal-table th:first-child,
+    .journal-table td:first-child {
+        position: sticky;
+        left: 0;
+        background: white;
+        z-index: 10;
+        font-weight: 600;
+        text-align: left;
+        min-width: 180px;
+    }
+    
+    .journal-table th:first-child {
+        background: linear-gradient(135deg, #2c3e50, #34495e);
+        z-index: 15;
+    }
+    
+    .journal-table th:last-child,
+    .journal-table td:last-child {
+        position: sticky;
+        right: 0;
+        background: white;
+        z-index: 10;
+        min-width: 80px;
+    }
+    
+    .journal-table th:last-child {
+        background: linear-gradient(135deg, #2c3e50, #34495e);
+        z-index: 15;
+    }
+    
+    .grade-cell {
+        cursor: pointer;
+        transition: all 0.2s;
+        border-radius: 8px;
+    }
+    
+    .grade-cell:hover {
+        background: #e3f2fd;
+        transform: scale(1.02);
+    }
+    
+    .grade-value {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-weight: bold;
+        font-size: 14px;
+    }
+    
+    .grade-5 { background: #28a745; color: white; }
+    .grade-4 { background: #17a2b8; color: white; }
+    .grade-3 { background: #ffc107; color: black; }
+    .grade-2 { background: #dc3545; color: white; }
+    .grade-n { background: #6c757d; color: white; }
+    .grade-nstar { background: #fd7e14; color: white; }
+    .grade-empty { background: #f8f9fa; color: #adb5bd; }
+    
+    .avg-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 25px;
+        font-weight: bold;
+    }
+    .avg-excellent { background: #28a745; color: white; }
+    .avg-good { background: #17a2b8; color: white; }
+    .avg-normal { background: #ffc107; color: black; }
+    .avg-bad { background: #dc3545; color: white; }
+    .avg-none { background: #6c757d; color: white; }
+    
+    .topic-header {
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .topic-header:hover {
+        background: #3d566e;
+    }
+    .topic-header small {
+        display: block;
+        font-size: 11px;
+        opacity: 0.8;
+    }
+    
+    .grade-modal .modal-content {
+        border-radius: 16px;
+    }
+    
+    .grade-options {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .grade-option {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .grade-option:hover {
+        transform: scale(1.05);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    
+    .loading {
+        text-align: center;
+        padding: 50px;
+        color: #6c757d;
+    }
+</style>
+
+<div class="journal-container">
+    <div class="sidebar">
+        <h5><i class="bi bi-collection"></i> Мои группы</h5>
+        <div id="groups-list">
+            {% for group in groups %}
+            <button class="group-btn" data-group-id="{{ group.id }}" onclick="loadGroupSubjects({{ group.id }}, this)">
+                <i class="bi bi-people-fill"></i> {{ group.name }}
+            </button>
+            <div class="subjects-list" id="subjects-{{ group.id }}" style="display: none;"></div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="journal-content" id="journal-content">
+        <div class="loading">
+            <i class="bi bi-hourglass-split fs-1"></i>
+            <p class="mt-3">Выберите группу и предмет для отображения журнала</p>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade grade-modal" id="gradeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-pencil-square"></i> Выставить оценку</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p><strong>Студент:</strong> <span id="modal-student-name"></span></p>
+                
+                <div class="mb-3">
+                    <label class="form-label"><i class="bi bi-calendar"></i> Дата занятия</label>
+                    <select id="modal-date" class="form-select">
+                        <option value="">Выберите дату...</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label"><i class="bi bi-tag"></i> Тема занятия</label>
+                    <input type="text" id="modal-topic" class="form-control" placeholder="Введите тему занятия">
+                </div>
+                
+                <label class="form-label"><i class="bi bi-star"></i> Оценка</label>
+                <div class="grade-options" id="grade-options">
+                    <div class="grade-option bg-success text-white" data-grade="5">5</div>
+                    <div class="grade-option bg-info text-white" data-grade="4">4</div>
+                    <div class="grade-option bg-warning" data-grade="3">3</div>
+                    <div class="grade-option bg-danger text-white" data-grade="2">2</div>
+                    <div class="grade-option bg-secondary text-white" data-grade="Н">Н</div>
+                    <div class="grade-option" style="background:#fd7e14; color:white;" data-grade="Н*">Н*</div>
+                    <div class="grade-option" style="background:#e9ecef; color:#6c757d;" data-grade="">🗑️</div>
+                </div>
+                
+                <div class="mb-3 mt-3">
+                    <label class="form-label"><i class="bi bi-chat"></i> Комментарий</label>
+                    <textarea id="modal-comment" class="form-control" rows="2" placeholder="Комментарий к оценке..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" id="save-grade-btn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentSubjectId = null;
+let currentStudentId = null;
+let currentDate = null;
+let currentGradeValue = '';
+
+function loadGroupSubjects(groupId, button) {
+    document.querySelectorAll('.group-btn').forEach(btn => btn.classList.remove('active'));
+    button.classList.add('active');
+    
+    document.querySelectorAll('.subjects-list').forEach(el => el.style.display = 'none');
+    
+    const subjectsDiv = document.getElementById(`subjects-${groupId}`);
+    subjectsDiv.style.display = 'block';
+    
+    if (subjectsDiv.children.length > 0) return;
+    
+    fetch(`/journal/get_subjects/${groupId}`, { cache: 'no-store' })
+        .then(res => res.json())
+        .then(subjects => {
+            subjectsDiv.innerHTML = '';
+            if (subjects.length === 0) {
+                subjectsDiv.innerHTML = '<div class="text-muted small ps-3">Нет предметов</div>';
+                return;
+            }
+            subjects.forEach(subject => {
+                const btn = document.createElement('button');
+                btn.className = 'subject-btn';
+                btn.innerHTML = `<i class="bi bi-book"></i> ${escapeHtml(subject.name)}`;
+                btn.onclick = () => loadJournal(subject.id);
+                subjectsDiv.appendChild(btn);
+            });
+        });
+}
+
+function loadJournal(subjectId) {
+    currentSubjectId = subjectId;
+    
+    document.querySelectorAll('.subject-btn').forEach(btn => btn.classList.remove('active'));
+    if (event && event.target) event.target.classList.add('active');
+    
+    const container = document.getElementById('journal-content');
+    container.innerHTML = '<div class="loading"><i class="bi bi-hourglass-split"></i> Загрузка...</div>';
+    
+    fetch(`/journal/journal_data/${subjectId}`, { cache: 'no-store' })
+        .then(res => res.json())
+        .then(data => renderJournal(data))
+        .catch(err => {
+            console.error(err);
+            container.innerHTML = '<div class="alert alert-danger">Ошибка загрузки</div>';
+        });
+}
+
+function renderJournal(data) {
+    const container = document.getElementById('journal-content');
+    
+    if (!data.columns || data.columns.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-5">
+                <i class="bi bi-journal-x fs-1 text-muted"></i>
+                <h4 class="mt-3">Журнал пуст</h4>
+                <p>Добавьте новый столбец, чтобы начать выставлять оценки</p>
+                <button class="btn btn-add-column" onclick="addNewColumn()">
+                    <i class="bi bi-plus-circle"></i> Добавить столбец
+                </button>
+            </div>
+        `;
+        return;
+    }
+    
+    let html = `
+        <div class="journal-header">
+            <div>
+                <h3><i class="bi bi-journal-bookmark-fill"></i> ${escapeHtml(data.subject_name)}</h3>
+                <p><i class="bi bi-people-fill"></i> ${escapeHtml(data.group_name)}</p>
+            </div>
+            <div>
+                <button class="btn btn-add-column" onclick="addNewColumn()">
+                    <i class="bi bi-plus-circle"></i> Добавить столбец
+                </button>
+            </div>
+        </div>
+        <div style="overflow-x: auto;">
+            <table class="journal-table">
+                <thead>
+                    <tr><th>Ученик</th>`;
+    
+    for (const col of data.columns) {
+        html += `
+            <th class="topic-header" onclick="editTopic('${col.date}')">
+                ${col.display_date}<br>
+                <small>${escapeHtml(col.topic) || 'Без темы'}</small>
+                <button class="btn btn-sm btn-danger mt-1" style="font-size: 10px; padding: 2px 6px;" 
+                        onclick="event.stopPropagation(); deleteColumn('${col.date}')">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </th>`;
+    }
+    html += `<th>Ср. балл</th></thead><tbody>`;
+    
+    for (const student of data.students) {
+        let avgClass = '';
+        if (student.avg >= 4.5) avgClass = 'avg-excellent';
+        else if (student.avg >= 3.5) avgClass = 'avg-good';
+        else if (student.avg >= 2.5) avgClass = 'avg-normal';
+        else if (student.avg > 0) avgClass = 'avg-bad';
+        else avgClass = 'avg-none';
+        
+        html += `<tr><td><strong>${escapeHtml(student.name)}</strong></td>`;
+        
+        for (const col of data.columns) {
+            const grade = student.grades[col.date];
+            const value = grade ? grade.value : '';
+            let gradeClass = '';
+            let displayValue = '—';
+            
+            if (value === '5') { gradeClass = 'grade-5'; displayValue = '5'; }
+            else if (value === '4') { gradeClass = 'grade-4'; displayValue = '4'; }
+            else if (value === '3') { gradeClass = 'grade-3'; displayValue = '3'; }
+            else if (value === '2') { gradeClass = 'grade-2'; displayValue = '2'; }
+            else if (value === 'Н') { gradeClass = 'grade-n'; displayValue = 'Н'; }
+            else if (value === 'Н*') { gradeClass = 'grade-nstar'; displayValue = 'Н*'; }
+            else { gradeClass = 'grade-empty'; }
+            
+            html += `<td class="grade-cell" onclick="openGradeModal(${student.id}, '${escapeHtml(student.name)}', '${col.date}', '${value}', '${escapeHtml(col.topic || '')}')">
+                        <span class="grade-value ${gradeClass}">${displayValue}</span>
+                     </td>`;
+        }
+        html += `<td><span class="avg-badge ${avgClass}">${student.avg || 0}</span></td></tr>`;
+    }
+    
+    html += `</tbody></table>`;
+    container.innerHTML = html;
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function openGradeModal(studentId, studentName, date, currentValue, topic) {
+    currentStudentId = studentId;
+    currentDate = date;
+    currentGradeValue = currentValue;
+    
+    document.getElementById('modal-student-name').innerText = studentName;
+    document.getElementById('modal-topic').value = topic;
+    document.getElementById('modal-comment').value = '';
+    
+    document.querySelectorAll('#grade-options .grade-option').forEach(btn => btn.style.opacity = '1');
+    
+    fetch(`/journal/get_dates/${currentSubjectId}`, { cache: 'no-store' })
+        .then(res => res.json())
+        .then(data => {
+            const dateSelect = document.getElementById('modal-date');
+            dateSelect.innerHTML = '<option value="">Выберите дату...</option>';
+            
+            for (const d of data.existing_dates) {
+                const selected = (d.date === date) ? 'selected' : '';
+                dateSelect.innerHTML += `<option value="${d.date}" ${selected}>${d.display}</option>`;
+            }
+            
+            if (data.suggested_dates && data.suggested_dates.length > 0) {
+                dateSelect.innerHTML += '<option disabled>──────────</option>';
+                for (const d of data.suggested_dates) {
+                    dateSelect.innerHTML += `<option value="${d.date}">${d.display}</option>`;
+                }
+            }
+        });
+    
+    const modal = new bootstrap.Modal(document.getElementById('gradeModal'));
+    modal.show();
+}
+
+document.querySelectorAll('#grade-options .grade-option').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('#grade-options .grade-option').forEach(b => b.style.opacity = '0.6');
+        btn.style.opacity = '1';
+        currentGradeValue = btn.getAttribute('data-grade');
+    });
+});
+
+document.getElementById('save-grade-btn').addEventListener('click', () => {
+    const date = document.getElementById('modal-date').value;
+    const topic = document.getElementById('modal-topic').value;
+    const comment = document.getElementById('modal-comment').value;
+    
+    if (!date) {
+        alert('Выберите дату занятия');
+        return;
+    }
+    
+    fetch('/journal/update_grade', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({
+            student_id: currentStudentId,
+            subject_id: currentSubjectId,
+            date: date,
+            value: currentGradeValue,
+            comment: comment,
+            topic: topic
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            bootstrap.Modal.getInstance(document.getElementById('gradeModal')).hide();
+            setTimeout(() => loadJournal(currentSubjectId), 100);
+        } else {
+            alert('Ошибка при сохранении');
+        }
+    });
+});
+
+function addNewColumn() {
+    const date = prompt('Введите дату (ГГГГ-ММ-ДД):', new Date().toISOString().split('T')[0]);
+    if (!date) return;
+    
+    const topic = prompt('Введите тему занятия:', '');
+    
+    fetch('/journal/add_column', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({
+            subject_id: currentSubjectId,
+            date: date,
+            topic: topic
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) loadJournal(currentSubjectId);
+        else alert(data.error);
+    });
+}
+
+function deleteColumn(date) {
+    if (!confirm('Удалить столбец? Все оценки будут удалены без возможности восстановления!')) return;
+    
+    fetch('/journal/delete_column', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({
+            subject_id: currentSubjectId,
+            date: date
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) loadJournal(currentSubjectId);
+    });
+}
+
+function editTopic(date) {
+    const newTopic = prompt('Введите тему занятия:', '');
+    if (newTopic === null) return;
+    
+    fetch('/journal/update_topic', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({
+            subject_id: currentSubjectId,
+            date: date,
+            topic: newTopic
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) loadJournal(currentSubjectId);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const firstGroup = document.querySelector('.group-btn');
+    if (firstGroup) {
+        firstGroup.click();
+    }
+});
+</script>
+{% endblock %}

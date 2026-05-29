@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .card {
+        transition: transform 0.2s;
+    }
+    .card:hover {
+        transform: translateY(-5px);
+    }
+    .stat-card {
+        cursor: pointer;
+    }
+    .role-badge {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+    }
+    .role-admin { background: #dc3545; color: white; }
+    .role-zavuch { background: #fd7e14; color: white; }
+    .role-kurator { background: #6f42c1; color: white; }
+    .role-teacher { background: #007bff; color: white; }
+    .role-student { background: #28a745; color: white; }
+    .btn-group-vertical {
+        gap: 8px;
+    }
+    .btn-group-sm .btn {
+        margin: 0 2px;
+    }
+</style>
+
+<div class="row">
+    <div class="col-md-12">
+        <h2 class="mb-4">
+            <i class="bi bi-speedometer2"></i> 
+            {% if current_user.role == 'admin' %}
+                Панель администратора
+            {% elif current_user.role == 'zavuch' %}
+                Панель завуча
+            {% elif current_user.role == 'kurator' %}
+                Панель куратора
+            {% else %}
+                Панель управления
+            {% endif %}
+        </h2>
+        
+        <!-- Статистика -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-white bg-primary stat-card" onclick="location.href='#groups'">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="bi bi-people-fill"></i> Группы</h5>
+                        <p class="card-text display-4">{{ groups|length }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-success stat-card" onclick="location.href='#teachers'">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="bi bi-person-badge-fill"></i> Преподаватели</h5>
+                        <p class="card-text display-4">{{ teachers|length }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-info stat-card" onclick="location.href='#students'">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="bi bi-person-arms-up"></i> Студенты</h5>
+                        <p class="card-text display-4">{{ students|length }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-warning stat-card" onclick="location.href='{{ url_for('admin.users_list') }}'">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="bi bi-people"></i> Управление</h5>
+                        <p class="card-text display-4">📋</p>
+                        <small>Все пользователи</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Быстрые действия (без бэкапов - они только в боковом меню для админа) -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="mb-0"><i class="bi bi-lightning-charge"></i> Быстрые действия</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3 mb-2">
+                                <a href="{{ url_for('admin.add_group') }}" class="btn btn-outline-primary w-100">
+                                    <i class="bi bi-plus-circle"></i> Добавить группу
+                                </a>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <a href="{{ url_for('admin.add_teacher') }}" class="btn btn-outline-success w-100">
+                                    <i class="bi bi-person-plus"></i> Добавить преподавателя
+                                </a>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <a href="{{ url_for('admin.add_student') }}" class="btn btn-outline-info w-100">
+                                    <i class="bi bi-person-add"></i> Добавить студента
+                                </a>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <a href="{{ url_for('admin.users_list') }}" class="btn btn-outline-warning w-100">
+                                    <i class="bi bi-people"></i> Управление пользователями
+                                </a>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <a href="{{ url_for('admin.performance_report') }}" class="btn btn-outline-danger w-100">
+                                    <i class="bi bi-graph-up"></i> 📊 Отчёт по успеваемости
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <!-- Группы -->
+            <div class="col-md-6" id="groups">
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-people-fill"></i> Список групп</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if groups %}
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Название</th>
+                                            <th>Преподаватель</th>
+                                            <th>Куратор</th>
+                                            <th>Студентов</th>
+                                            <th>Действия</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for group in groups %}
+                                        <tr>
+                                            <td><strong>{{ group.name }}</strong></td>
+                                            <td>{{ group.teacher.full_name if group.teacher else '—' }}</td>
+                                            <td>{{ group.kurator.full_name if group.kurator else '—' }}</td>
+                                            <td>{{ group.students|length }}</td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm" role="group">
+                                                    <a href="{{ url_for('admin.edit_group', group_id=group.id) }}" 
+                                                       class="btn btn-sm btn-warning"
+                                                       title="Редактировать группу">
+                                                        <i class="bi bi-pencil"></i>
+                                                    </a>
+                                                    <a href="{{ url_for('admin.delete_group', group_id=group.id) }}" 
+                                                       class="btn btn-sm btn-danger"
+                                                       onclick="return confirm('Удалить группу {{ group.name }}?')"
+                                                       title="Удалить группу">
+                                                        <i class="bi bi-trash"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="text-muted">Группы не созданы</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Преподаватели -->
+            <div class="col-md-6" id="teachers">
+                <div class="card mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="bi bi-person-badge-fill"></i> Преподаватели</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if teachers %}
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>ФИО</th>
+                                            <th>Логин</th>
+                                            <th>Email</th>
+                                            <th>Действия</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for teacher in teachers %}
+                                        <tr>
+                                            <td>{{ teacher.full_name }}</td>
+                                            <td><code>{{ teacher.username }}</code></td>
+                                            <td>{{ teacher.email or '—' }}</td>
+                                            <td>
+                                                {% if teacher.id != current_user.id %}
+                                                <a href="{{ url_for('admin.delete_user', user_id=teacher.id) }}" 
+                                                   class="btn btn-sm btn-danger"
+                                                   onclick="return confirm('Удалить преподавателя {{ teacher.full_name }}?')">
+                                                    <i class="bi bi-trash"></i>
+                                                </a>
+                                                {% else %}
+                                                    <span class="text-muted">—</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="text-muted">Преподаватели не добавлены</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Студенты -->
+        <div class="row" id="students">
+            <div class="col-md-12">
+                <div class="card mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="bi bi-person-arms-up"></i> Студенты</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if students %}
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>ФИО</th>
+                                            <th>Логин</th>
+                                            <th>Группа</th>
+                                            <th>Email</th>
+                                            <th>Телефон</th>
+                                            <th>Действия</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for student in students %}
+                                        <tr>
+                                            <td>{{ student.full_name }}</td>
+                                            <td><code>{{ student.username }}</code></td>
+                                            <td>{{ student.group.name if student.group else '—' }}</td>
+                                            <td>{{ student.email or '—' }}</td>
+                                            <td>{{ student.phone or '—' }}</td>
+                                            <td>
+                                                <a href="{{ url_for('admin.delete_user', user_id=student.id) }}" 
+                                                   class="btn btn-sm btn-danger"
+                                                   onclick="return confirm('Удалить студента {{ student.full_name }}?')">
+                                                    <i class="bi bi-trash"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="text-muted">Студенты не добавлены</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Ссылка на управление пользователями -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card bg-light">
+                    <div class="card-body text-center">
+                        <i class="bi bi-people fs-1"></i>
+                        <h5>Управление учётными записями</h5>
+                        <p>Просмотр всех пользователей, сброс паролей, выдача учётных данных</p>
+                        <a href="{{ url_for('admin.users_list') }}" class="btn btn-primary">
+                            <i class="bi bi-arrow-right-circle"></i> Перейти к управлению пользователями
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

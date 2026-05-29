@@ -1,0 +1,366 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .stat-card {
+        text-align: center;
+        padding: 20px;
+        border-radius: 10px;
+        color: white;
+        margin-bottom: 20px;
+        transition: transform 0.2s;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    .stat-card-excellent { background: linear-gradient(135deg, #28a745, #20c997); }
+    .stat-card-good { background: linear-gradient(135deg, #17a2b8, #0dcaf0); }
+    .stat-card-normal { background: linear-gradient(135deg, #ffc107, #fd7e14); }
+    .stat-card-bad { background: linear-gradient(135deg, #dc3545, #e83e8c); }
+    .stat-card-total { background: linear-gradient(135deg, #6c757d, #495057); }
+    
+    .chart-container {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .level-badge {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    .level-excellent { background: #28a745; color: white; }
+    .level-good { background: #17a2b8; color: white; }
+    .level-normal { background: #ffc107; color: black; }
+    .level-bad { background: #dc3545; color: white; }
+    .level-no-grades { background: #6c757d; color: white; }
+    
+    .group-selector {
+        margin-bottom: 20px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .group-btn {
+        padding: 8px 20px;
+        border-radius: 25px;
+        border: 1px solid #dee2e6;
+        background: white;
+        transition: all 0.2s;
+    }
+    .group-btn:hover {
+        transform: scale(1.02);
+        background: #e9ecef;
+    }
+    .group-btn.active {
+        background: #0d6efd;
+        color: white;
+        border-color: #0d6efd;
+    }
+    
+    canvas {
+        max-height: 300px;
+    }
+    
+    .loading {
+        text-align: center;
+        padding: 50px;
+        color: #6c757d;
+    }
+    
+    .error-message {
+        text-align: center;
+        padding: 50px;
+        color: #dc3545;
+    }
+    
+    .students-table {
+        width: 100%;
+    }
+    .students-table th, .students-table td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #dee2e6;
+    }
+    .students-table th {
+        background: #f8f9fa;
+        font-weight: 600;
+    }
+    .students-table tr:hover {
+        background: #f8f9fa;
+    }
+</style>
+
+<div class="row">
+    <div class="col-md-12">
+        <h2 class="mb-4">
+            <i class="bi bi-graph-up"></i> 
+            Аналитика успеваемости
+        </h2>
+        
+        <!-- Селектор группы -->
+        <div class="group-selector">
+            <button class="group-btn active" data-group-id="" onclick="loadReport(null, this)">
+                <i class="bi bi-globe"></i> Все группы
+            </button>
+            {% for group in groups %}
+            <button class="group-btn" data-group-id="{{ group.id }}" onclick="loadReport({{ group.id }}, this)">
+                <i class="bi bi-people-fill"></i> {{ group.name }}
+            </button>
+            {% endfor %}
+        </div>
+        
+        <!-- Карточки статистики -->
+        <div class="row" id="stats-cards">
+            <div class="col-md-2">
+                <div class="stat-card stat-card-total">
+                    <i class="bi bi-people fs-1"></i>
+                    <h3 id="total-count">0</h3>
+                    <p>Всего студентов</p>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="stat-card stat-card-excellent">
+                    <i class="bi bi-star-fill fs-1"></i>
+                    <h3 id="excellent-count">0</h3>
+                    <p>Отличники</p>
+                    <small>ср. балл ≥ 4.5</small>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="stat-card stat-card-good">
+                    <i class="bi bi-emoji-smile-fill fs-1"></i>
+                    <h3 id="good-count">0</h3>
+                    <p>Хорошисты</p>
+                    <small>ср. балл 3.5-4.49</small>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="stat-card stat-card-normal">
+                    <i class="bi bi-emoji-neutral-fill fs-1"></i>
+                    <h3 id="normal-count">0</h3>
+                    <p>Троечники</p>
+                    <small>ср. балл 2.5-3.49</small>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="stat-card stat-card-bad">
+                    <i class="bi bi-emoji-frown-fill fs-1"></i>
+                    <h3 id="bad-count">0</h3>
+                    <p>Двоечники</p>
+                    <small>ср. балл &lt; 2.5</small>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="stat-card stat-card-total">
+                    <i class="bi bi-percent fs-1"></i>
+                    <h3 id="avg-grade">0</h3>
+                    <p>Ср. балл</p>
+                    <small>по группе</small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Графики -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="chart-container">
+                    <h5><i class="bi bi-pie-chart"></i> Успеваемость по категориям</h5>
+                    <canvas id="pieChart"></canvas>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="chart-container">
+                    <h5><i class="bi bi-bar-chart"></i> Распределение оценок</h5>
+                    <canvas id="histogramChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Рейтинг студентов -->
+        <div class="chart-container">
+            <h5><i class="bi bi-trophy"></i> Рейтинг студентов</h5>
+            <div id="students-list" class="table-responsive">
+                <div class="loading">
+                    <i class="bi bi-hourglass-split fs-1"></i>
+                    <p>Загрузка данных...</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Примечание -->
+        <div class="alert alert-info mt-3">
+            <i class="bi bi-info-circle"></i>
+            <strong>Примечание:</strong> Средний балл рассчитывается только по числовым оценкам (2,3,4,5). 
+            Отметки "Н" и "Н*" не учитываются при подсчёте.
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let pieChart = null;
+let histogramChart = null;
+
+function loadReport(groupId, button) {
+    // Обновляем активную кнопку
+    document.querySelectorAll('.group-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    if (button) {
+        button.classList.add('active');
+    } else {
+        document.querySelector('.group-btn').classList.add('active');
+    }
+    
+    // Показываем загрузку
+    document.getElementById('students-list').innerHTML = '<div class="loading"><i class="bi bi-hourglass-split fs-1"></i><p>Загрузка данных...</p></div>';
+    
+    let url = '/teacher/performance_report_data';
+    if (groupId) {
+        url += '?group_id=' + groupId;
+    }
+    
+    fetch(url, { cache: 'no-store' })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Ошибка HTTP: ' + response.status);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Получены данные:', data);
+            
+            // Обновляем карточки
+            document.getElementById('total-count').textContent = data.total_students;
+            document.getElementById('excellent-count').textContent = data.excellent;
+            document.getElementById('good-count').textContent = data.good;
+            document.getElementById('normal-count').textContent = data.normal;
+            document.getElementById('bad-count').textContent = data.bad;
+            document.getElementById('avg-grade').textContent = data.average_grade;
+            
+            // Обновляем круговую диаграмму
+            if (pieChart) pieChart.destroy();
+            const pieCtx = document.getElementById('pieChart').getContext('2d');
+            pieChart = new Chart(pieCtx, {
+                type: 'pie',
+                data: {
+                    labels: data.pie_data.labels,
+                    datasets: [{
+                        data: data.pie_data.values,
+                        backgroundColor: data.pie_data.colors,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+            
+            // Обновляем гистограмму
+            if (histogramChart) histogramChart.destroy();
+            const histCtx = document.getElementById('histogramChart').getContext('2d');
+            histogramChart = new Chart(histCtx, {
+                type: 'bar',
+                data: {
+                    labels: data.histogram_data.labels,
+                    datasets: [{
+                        label: 'Количество оценок',
+                        data: data.histogram_data.values,
+                        backgroundColor: data.histogram_data.colors,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 }
+                        }
+                    }
+                }
+            });
+            
+            // Обновляем рейтинг студентов
+            const studentsList = document.getElementById('students-list');
+            if (data.students && data.students.length > 0) {
+                let html = `
+                    <table class="students-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Студент</th>
+                                <th>Группа</th>
+                                <th>Средний балл</th>
+                                <th>Уровень</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                
+                data.students.forEach((student, index) => {
+                    let levelClass = '';
+                    let levelText = '';
+                    if (student.level === 'excellent') {
+                        levelClass = 'level-excellent';
+                        levelText = 'Отличник ⭐';
+                    } else if (student.level === 'good') {
+                        levelClass = 'level-good';
+                        levelText = 'Хорошист 📚';
+                    } else if (student.level === 'normal') {
+                        levelClass = 'level-normal';
+                        levelText = 'Троечник 📖';
+                    } else if (student.level === 'bad') {
+                        levelClass = 'level-bad';
+                        levelText = 'Двоечник ⚠️';
+                    } else {
+                        levelClass = 'level-no-grades';
+                        levelText = 'Нет оценок ❓';
+                    }
+                    
+                    html += `
+                        <tr>
+                            <td>${index + 1}</td>
+                            <td><strong>${escapeHtml(student.name)}</strong></td>
+                            <td>${escapeHtml(student.group)}</td>
+                            <td><strong>${student.avg}</strong></td>
+                            <td><span class="level-badge ${levelClass}">${levelText}</span></td>
+                        </tr>
+                    `;
+                });
+                
+                html += '</tbody>\\n<table>';
+                studentsList.innerHTML = html;
+            } else {
+                studentsList.innerHTML = '<div class="text-center text-muted py-5">📊 Нет данных о студентах</div>';
+            }
+        })
+        .catch(error => {
+            console.error('Ошибка:', error);
+            document.getElementById('students-list').innerHTML = '<div class="error-message"><i class="bi bi-exclamation-triangle fs-1"></i><p>Ошибка загрузки данных: ' + error.message + '</p></div>';
+        });
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// Загружаем данные для всех групп при старте
+document.addEventListener('DOMContentLoaded', function() {
+    loadReport(null, document.querySelector('.group-btn'));
+});
+</script>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Выставить оценку: {{ student.full_name }}</h2>
+<form method="post">
+    <div class="mb-3">
+        <label>Тип занятия</label>
+        <select name="grade_type" class="form-select" required>
+            <option value="practice">Практическое</option>
+            <option value="theory">Теоретическое</option>
+        </select>
+    </div>
+    <div class="mb-3">
+        <label>Оценка</label>
+        <select name="value" class="form-select" required>
+            <option value="5">5</option><option value="4">4</option>
+            <option value="3">3</option><option value="2">2</option>
+            <option value="Н">Н (не был)</option>
+            <option value="Н*">Н* (уважительная причина)</option>
+        </select>
+    </div>
+    <div class="mb-3">
+        <label>Тема занятия</label>
+        <input type="text" name="subject" class="form-control" required>
+    </div>
+    <div class="mb-3">
+        <label>Дата</label>
+        <input type="date" name="date" class="form-control" required>
+    </div>
+    <div class="mb-3">
+        <label>Комментарий</label>
+        <textarea name="comment" class="form-control" rows="2"></textarea>
+    </div>
+    <button type="submit" class="btn btn-success">Сохранить</button>
+    <a href="{{ url_for('teacher.group_students', group_id=student.group_id) }}" class="btn btn-secondary">Назад</a>
+</form>
+{% endblock %}

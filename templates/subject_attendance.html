@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h3><i class="bi bi-calendar-check"></i> Посещаемость по предмету: {{ subject.name }}</h3>
+        <p class="mb-0">Группа: {{ group.name }}</p>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Студент</th>
+                        <th>✅ Присутствовал</th>
+                        <th>❌ Отсутствовал</th>
+                        <th>📝 Уваж. причина</th>
+                        <th>⏰ Опоздал</th>
+                        <th>Всего</th>
+                        <th>% посещаемости</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for data in students %}
+                    <tr>
+                        <td><strong>{{ data.student.full_name }}</strong></td>
+                        <td class="text-success">{{ data.present_count }}</td>
+                        <td class="text-danger">{{ data.absent_count }}</td>
+                        <td class="text-warning">{{ data.excused_count }}</td>
+                        <td class="text-info">{{ data.late_count }}</td>
+                        <td>{{ data.total }}</td>
+                        <td>
+                            <div class="progress">
+                                <div class="progress-bar {% if data.percent >= 80 %}bg-success{% elif data.percent >= 60 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                     style="width: {{ data.percent }}%">
+                                    {{ data.percent }}%
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="mt-3">
+            <a href="{{ url_for('attendance.view_group', group_id=group.id) }}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Назад
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

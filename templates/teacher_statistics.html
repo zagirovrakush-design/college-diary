@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h3><i class="bi bi-graph-up"></i> Статистика группы {{ group.name }}</h3>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Студент</th>
+                        <th>Общий средний балл</th>
+                        {% for subject in subjects %}
+                        <th>{{ subject.name }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stat in stats %}
+                    <tr>
+                        <td><strong>{{ stat.student.full_name }}</strong></td>
+                        <td>
+                            <span class="badge {% if stat.total_avg >= 4 %}bg-success{% elif stat.total_avg >= 3 %}bg-warning{% else %}bg-danger{% endif %} fs-6">
+                                {{ stat.total_avg }}
+                            </span>
+                        </td>
+                        {% for subject in subjects %}
+                        <td>
+                            {% set subj_stat = stat.subjects[subject.name] %}
+                            {% if subj_stat %}
+                                Средний балл: {{ subj_stat.avg }}<br>
+                                Посещаемость: {{ subj_stat.attendance_percent }}%
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

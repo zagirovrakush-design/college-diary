@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h3><i class="bi bi-plus-circle"></i> Создание новой группы</h3>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Название группы</label>
+                        <input type="text" class="form-control" id="name" name="name" required 
+                               placeholder="Пример: П-101, Т-202, С-303">
+                        <small class="text-muted">Введите название группы</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="teacher_id" class="form-label">Классный руководитель</label>
+                        <select class="form-select" id="teacher_id" name="teacher_id" required>
+                            <option value="">Выберите преподавателя</option>
+                            {% for teacher in teachers %}
+                            <option value="{{ teacher.id }}">{{ teacher.full_name }} ({{ teacher.username }})</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Преподаватель, который будет вести занятия в этой группе</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="kurator_id" class="form-label">Куратор группы</label>
+                        <select class="form-select" id="kurator_id" name="kurator_id">
+                            <option value="">Не назначать куратора</option>
+                            {% for kurator in kurators %}
+                            <option value="{{ kurator.id }}">{{ kurator.full_name }} ({{ kurator.username }})</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Куратор будет иметь доступ к просмотру группы</small>
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Примечание:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Классный руководитель может выставлять оценки и вести журнал</li>
+                            <li>Куратор может только просматривать успеваемость группы</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Создать группу
+                        </button>
+                        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Отмена
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

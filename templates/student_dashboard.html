@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .total-avg-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 16px;
+        padding: 25px;
+        color: white;
+        margin-bottom: 25px;
+        text-align: center;
+    }
+    .total-avg-card h2 {
+        font-size: 48px;
+        margin: 10px 0;
+    }
+    
+    .subject-card {
+        margin-bottom: 20px;
+        border: none;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .subject-header {
+        background: linear-gradient(135deg, #2c3e50, #3498db);
+        color: white;
+        padding: 15px 20px;
+        cursor: pointer;
+        transition: 0.2s;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .subject-header:hover {
+        opacity: 0.9;
+    }
+    .subject-header .avg {
+        background: rgba(255,255,255,0.2);
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 14px;
+    }
+    .subject-body {
+        display: none;
+        padding: 15px;
+        background: white;
+    }
+    .subject-body.show {
+        display: block;
+    }
+    
+    .grade-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .grade-table th {
+        background: #f8f9fa;
+        padding: 10px;
+        text-align: left;
+        border-bottom: 2px solid #dee2e6;
+    }
+    .grade-table td {
+        padding: 8px 10px;
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .grade-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-weight: bold;
+        font-size: 13px;
+    }
+    .grade-5 { background: #28a745; color: white; }
+    .grade-4 { background: #17a2b8; color: white; }
+    .grade-3 { background: #ffc107; color: black; }
+    .grade-2 { background: #dc3545; color: white; }
+    .grade-n { background: #6c757d; color: white; }
+    .grade-nstar { background: #fd7e14; color: white; }
+    
+    .nav-tabs .nav-link {
+        font-size: 16px;
+        padding: 10px 20px;
+    }
+    .nav-tabs .nav-link i {
+        margin-right: 8px;
+    }
+    
+    .homework-item {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 10px;
+    }
+    .homework-item:hover {
+        background: #e9ecef;
+    }
+    .submitted-badge {
+        background: #28a745;
+        color: white;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+    .not-submitted-badge {
+        background: #ffc107;
+        color: black;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+</style>
+
+<div class="row">
+    <div class="col-md-12">
+        <h2 class="mb-4">
+            <i class="bi bi-person-badge"></i> Личный кабинет студента
+            <small class="text-muted">{{ current_user.full_name }}</small>
+        </h2>
+        
+        <!-- Общий средний балл -->
+        <div class="total-avg-card">
+            <i class="bi bi-star-fill fs-1"></i>
+            <h2>{{ total_avg }}</h2>
+            <p class="mb-0">Общий средний балл</p>
+        </div>
+        
+        <!-- Вкладки -->
+        <ul class="nav nav-tabs mb-4" id="studentTabs" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#grades">
+                    <i class="bi bi-table"></i> Успеваемость по предметам
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#homeworks">
+                    <i class="bi bi-journal-bookmark-fill"></i> Домашние задания
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#attendance">
+                    <i class="bi bi-calendar-check"></i> Посещаемость
+                </button>
+            </li>
+        </ul>
+        
+        <div class="tab-content">
+            <!-- Вкладка: Успеваемость по предметам -->
+            <div class="tab-pane fade show active" id="grades">
+                {% if subjects_data %}
+                    {% for subject in subjects_data %}
+                    <div class="subject-card">
+                        <div class="subject-header" onclick="toggleSubject(this)">
+                            <span>
+                                <i class="bi bi-book"></i> <strong>{{ subject.subject_name }}</strong>
+                                <span class="badge bg-light text-dark ms-2">{{ subject.grades_count }} оценок</span>
+                            </span>
+                            <span class="avg">
+                                Средний балл: <strong>{{ subject.avg }}</strong>
+                            </span>
+                        </div>
+                        <div class="subject-body">
+                            {% if subject.grades %}
+                            <table class="grade-table">
+                                <thead>
+                                    <tr>
+                                        <th>Дата</th>
+                                        <th>Оценка</th>
+                                        <th>Тема</th>
+                                        <th>Комментарий</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for grade in subject.grades %}
+                                    <tr>
+                                        <td>{{ grade.date.strftime('%d.%m.%Y') }}</td>
+                                        <td>
+                                            {% if grade.value == '5' %}
+                                                <span class="grade-badge grade-5">5</span>
+                                            {% elif grade.value == '4' %}
+                                                <span class="grade-badge grade-4">4</span>
+                                            {% elif grade.value == '3' %}
+                                                <span class="grade-badge grade-3">3</span>
+                                            {% elif grade.value == '2' %}
+                                                <span class="grade-badge grade-2">2</span>
+                                            {% elif grade.value == 'Н' %}
+                                                <span class="grade-badge grade-n">Н</span>
+                                            {% elif grade.value == 'Н*' %}
+                                                <span class="grade-badge grade-nstar">Н*</span>
+                                            {% else %}
+                                                <span class="grade-badge">{{ grade.value }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ grade.topic or '—' }}</td>
+                                        <td>{{ grade.comment or '—' }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                            {% else %}
+                            <p class="text-muted text-center mb-0">Нет оценок по этому предмету</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Нет предметов в вашей группе
+                    </div>
+                {% endif %}
+            </div>
+            
+            <!-- Вкладка: Домашние задания -->
+            <div class="tab-pane fade" id="homeworks">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i>
+                    Здесь отображаются домашние задания по вашей группе
+                </div>
+                
+                {% if homeworks_by_subject %}
+                    {% for subject_name, subject_data in homeworks_by_subject.items() %}
+                        <div class="subject-card">
+                            <div class="subject-header" onclick="toggleSubject(this)">
+                                <span>
+                                    <i class="bi bi-book"></i> <strong>{{ subject_name }}</strong>
+                                    <span class="badge bg-light text-dark ms-2">{{ subject_data.homeworks|length }} заданий</span>
+                                </span>
+                                <span>
+                                    {% set submitted = subject_data.homeworks|selectattr('submitted', 'eq', True)|list|length %}
+                                    <span class="badge bg-success">Выполнено: {{ submitted }}/{{ subject_data.homeworks|length }}</span>
+                                </span>
+                            </div>
+                            <div class="subject-body">
+                                {% for homework in subject_data.homeworks %}
+                                <div class="homework-item">
+                                    <div class="row align-items-center">
+                                        <div class="col-md-7">
+                                            <p class="mb-1">{{ homework.description }}</p>
+                                            <small class="text-muted">
+                                                <i class="bi bi-calendar"></i> Срок сдачи: {{ homework.deadline.strftime('%d.%m.%Y') }}
+                                                {% if homework.is_overdue %}
+                                                    <span class="badge bg-danger ms-2">Просрочено</span>
+                                                {% endif %}
+                                            </small>
+                                            {% if homework.file_path %}
+                                                <br>
+                                                <a href="/{{ homework.file_path.replace('\\', '/') }}" class="btn btn-sm btn-outline-info mt-2" target="_blank">
+                                                    <i class="bi bi-paperclip"></i> Материалы к заданию
+                                                </a>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-md-5 text-end">
+                                            {% if homework.submitted %}
+                                                <span class="submitted-badge">
+                                                    <i class="bi bi-check-circle"></i> Сдано: {{ homework.submitted_at.strftime('%d.%m.%Y') }}
+                                                </span>
+                                                {% if homework.grade %}
+                                                    <br><span class="badge bg-info mt-1">Оценка: {{ homework.grade }}</span>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="not-submitted-badge">
+                                                    <i class="bi bi-hourglass"></i> Ожидает сдачи
+                                                </span>
+                                                <button type="button" class="btn btn-sm btn-primary mt-2" 
+                                                        data-bs-toggle="modal" data-bs-target="#submitHomeworkModal{{ homework.id }}">
+                                                    <i class="bi bi-upload"></i> Сдать задание
+                                                </button>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="alert alert-info text-center">
+                        <i class="bi bi-info-circle fs-1"></i>
+                        <p class="mt-2">Нет домашних заданий для вашей группы</p>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <!-- Вкладка: Посещаемость -->
+            <div class="tab-pane fade" id="attendance">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-calendar-check"></i> История посещаемости</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Дата</th>
+                                        <th>Предмет</th>
+                                        <th>Статус</th>
+                                        <th>Комментарий</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for record in attendance_records %}
+                                    <tr>
+                                        <td>{{ record.date.strftime('%d.%m.%Y') }}</td>
+                                        <td>{{ record.subject.name if record.subject else '—' }}</td>
+                                        <td>
+                                            {% if record.status == 'present' %}
+                                                <span class="badge bg-success">✅ Присутствовал</span>
+                                            {% elif record.status == 'absent' %}
+                                                <span class="badge bg-danger">❌ Отсутствовал</span>
+                                            {% elif record.status == 'excused' %}
+                                                <span class="badge bg-warning">📝 Уважительная причина</span>
+                                            {% elif record.status == 'late' %}
+                                                <span class="badge bg-info">⏰ Опоздал</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ record.status }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ record.comment or '—' }}</td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="4" class="text-center">Нет записей о посещаемости</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальные окна для отправки ДЗ -->
+{% if homeworks_by_subject %}
+    {% for subject_name, subject_data in homeworks_by_subject.items() %}
+        {% for homework in subject_data.homeworks %}
+            {% if not homework.submitted %}
+            <div class="modal fade" id="submitHomeworkModal{{ homework.id }}" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">{{ subject_name }} - Домашнее задание</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <form method="post" action="{{ url_for('student.submit_homework', homework_id=homework.id) }}" enctype="multipart/form-data">
+                            <div class="modal-body">
+                                <div class="alert alert-secondary">
+                                    <strong>Описание:</strong>
+                                    <p class="mt-2">{{ homework.description }}</p>
+                                    <small class="text-muted">Срок: {{ homework.deadline.strftime('%d.%m.%Y') }}</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Комментарий</label>
+                                    <textarea name="comment" class="form-control" rows="3"></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Прикрепить файл</label>
+                                    <input type="file" name="file" class="form-control" required>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="submit" class="btn btn-primary">Отправить</button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
+    {% endfor %}
+{% endif %}
+
+<script>
+function toggleSubject(element) {
+    const body = element.nextElementSibling;
+    body.classList.toggle('show');
+}
+</script>
+{% endblock %}

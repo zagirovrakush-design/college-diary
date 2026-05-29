@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Электронный дневник - Акушерский колледж</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        .navbar-brand img {
+            height: 40px;
+            width: auto;
+            margin-right: 10px;
+        }
+        .navbar-brand {
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+        .college-link {
+            color: #ffc107;
+            text-decoration: none;
+            transition: opacity 0.3s;
+        }
+        .college-link:hover {
+            opacity: 0.8;
+            color: #ffc107;
+        }
+        .footer {
+            margin-top: 50px;
+            padding: 30px 0 20px;
+            background: #f8f9fa;
+            text-align: center;
+            font-size: 14px;
+            color: #6c757d;
+            border-top: 1px solid #dee2e6;
+        }
+        .footer-logo {
+            height: 50px;
+            width: auto;
+            margin-bottom: 15px;
+        }
+        .footer a {
+            color: #0d6efd;
+            text-decoration: none;
+        }
+        .footer a:hover {
+            text-decoration: underline;
+        }
+        .dropdown-menu {
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #0d6efd;
+            color: white;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+        .nav-link i {
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <img src="{{ url_for('static', filename='logo.png') }}" 
+                     alt="Акушерский колледж"
+                     onerror="this.src='https://placehold.co/40x40/0d6efd/white?text=АК'">
+                <span>Акушерский колледж</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                {% if current_user.is_authenticated %}
+                <ul class="navbar-nav me-auto">
+                    {% if current_user.role in ['admin', 'zavuch', 'kurator'] %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin.dashboard') }}">
+                            <i class="bi bi-speedometer2"></i> Панель
+                        </a>
+                    </li>
+                    <!-- Только для администратора -->
+                    {% if current_user.role == 'admin' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('backup.index') }}">
+                            <i class="bi bi-database"></i> Бэкапы
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% elif current_user.role == 'teacher' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('teacher.dashboard') }}">
+                            <i class="bi bi-speedometer2"></i> Панель
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('homework.add_homework') }}">
+                            <i class="bi bi-plus-circle"></i> Добавить ДЗ
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('student.dashboard') }}">
+                            <i class="bi bi-speedometer2"></i> Моя страница
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <li class="nav-item">
+                        <a class="nav-link" href="https://www.akush.spb.ru/" target="_blank">
+                            <i class="bi bi-building"></i> Сайт колледжа
+                        </a>
+                    </li>
+                </ul>
+                
+                <div class="navbar-nav ms-auto">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <div class="user-avatar d-inline-flex">
+                                {{ current_user.full_name[0]|upper }}
+                            </div>
+                            {{ current_user.full_name }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('profile.index') }}">
+                                    <i class="bi bi-person-circle"></i> Мой профиль
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('admin.performance_report') }}">
+                                    <i class="bi bi-graph-up"></i> Отчёт по успеваемости
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="https://www.akush.spb.ru/" target="_blank">
+                                    <i class="bi bi-building"></i> Сайт колледжа
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
+                                    <i class="bi bi-box-arrow-right"></i> Выйти
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, msg in messages %}
+                    <div class="alert alert-{{ category or 'info' }} alert-dismissible fade show">
+                        <i class="bi bi-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
+                        {{ msg }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </div>
+    
+    <footer class="footer">
+        <div class="container">
+            <img src="{{ url_for('static', filename='logo.png') }}" 
+                 alt="Акушерский колледж" 
+                 class="footer-logo"
+                 onerror="this.style.display='none'">
+            <p>
+                <strong>Санкт-Петербургское государственное бюджетное профессиональное образовательное учреждение «Акушерский колледж»</strong>
+            </p>
+            <p>
+                <i class="bi bi-geo-alt"></i> 195269, Санкт-Петербург, ул. Учительская, д.9 корп.3 
+                | <i class="bi bi-telephone"></i> <a href="tel:+78122462250">(812) 246-22-50</a>
+                | <i class="bi bi-envelope"></i> <a href="mailto:info@akush.spb.ru">info@akush.spb.ru</a>
+            </p>
+            <p class="mb-0">
+                <i class="bi bi-c-circle"></i> 2026 Акушерский колледж. Электронный дневник. Все права защищены.
+            </p>
+        </div>
+    </footer>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

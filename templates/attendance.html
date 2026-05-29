@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h3><i class="bi bi-calendar-check"></i> Журнал посещаемости - {{ group.name }}</h3>
+    </div>
+    <div class="card-body">
+        <form method="post" action="{{ url_for('attendance.mark_attendance') }}">
+            <input type="hidden" name="date" value="{{ today.strftime('%Y-%m-%d') }}">
+            
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">Предмет</label>
+                    <select name="subject_id" class="form-select" required>
+                        <option value="">Выберите предмет</option>
+                        {% for subject in subjects %}
+                        <option value="{{ subject.id }}">{{ subject.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Статус</label>
+                    <select name="status" class="form-select" required>
+                        <option value="present">✅ Присутствовал</option>
+                        <option value="absent">❌ Отсутствовал</option>
+                        <option value="excused">📝 Уважительная причина</option>
+                        <option value="late">⏰ Опоздал</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Комментарий</label>
+                    <input type="text" name="comment" class="form-control" placeholder="Комментарий...">
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th><input type="checkbox" id="select-all"></th>
+                            <th>Студент</th>
+                            <th>Текущий статус</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td>
+                                <input type="checkbox" name="student_ids" value="{{ student.id }}" class="student-checkbox">
+                            </td>
+                            <td><strong>{{ student.full_name }}</strong></td>
+                            <td>
+                                {% set key = student.id ~ '_' ~ request.form.get('subject_id', '') %}
+                                {% set record = attendance_records.get(key) %}
+                                {% if record %}
+                                    {% if record.status == 'present' %}
+                                        <span class="badge bg-success">✅ Присутствовал</span>
+                                    {% elif record.status == 'absent' %}
+                                        <span class="badge bg-danger">❌ Отсутствовал</span>
+                                    {% elif record.status == 'excused' %}
+                                        <span class="badge bg-warning">📝 Уважительная причина</span>
+                                    {% elif record.status == 'late' %}
+                                        <span class="badge bg-info">⏰ Опоздал</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge bg-secondary">Не отмечен</span>
+                                {% endif %}
+                             </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="mt-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save"></i> Сохранить отметки
+                </button>
+                <a href="{{ url_for('attendance.stats', group_id=group.id) }}" class="btn btn-info">
+                    <i class="bi bi-graph-up"></i> Статистика
+                </a>
+                <a href="{{ url_for('teacher.group_students', group_id=group.id) }}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Назад
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.getElementById('select-all')?.addEventListener('change', function() {
+        const checkboxes = document.querySelectorAll('.student-checkbox');
+        checkboxes.forEach(cb => cb.checked = this.checked);
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h3><i class="bi bi-person-circle"></i> Личный кабинет</h3>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('profile.update_profile') }}">
+                    <div class="mb-3">
+                        <label><i class="bi bi-person-badge"></i> Имя пользователя</label>
+                        <input type="text" class="form-control" value="{{ current_user.username }}" disabled>
+                    </div>
+                    <div class="mb-3">
+                        <label><i class="bi bi-person"></i> Полное имя</label>
+                        <input type="text" class="form-control" value="{{ current_user.full_name }}" disabled>
+                    </div>
+                    <div class="mb-3">
+                        <label><i class="bi bi-envelope"></i> Email</label>
+                        <input type="email" name="email" class="form-control" value="{{ current_user.email or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label><i class="bi bi-telephone"></i> Телефон</label>
+                        <input type="text" name="phone" class="form-control" value="{{ current_user.phone or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label><i class="bi bi-tag"></i> Роль</label>
+                        <input type="text" class="form-control" value="{{ current_user.role }}" disabled>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-save"></i> Сохранить изменения
+                    </button>
+                </form>
+                
+                <hr>
+                
+                <h4><i class="bi bi-key"></i> Смена пароля</h4>
+                <form method="post" action="{{ url_for('profile.change_password') }}">
+                    <div class="mb-3">
+                        <label>Текущий пароль</label>
+                        <input type="password" name="old_password" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Новый пароль</label>
+                        <input type="password" name="new_password" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Подтверждение пароля</label>
+                        <input type="password" name="confirm_password" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-warning w-100">
+                        <i class="bi bi-arrow-repeat"></i> Сменить пароль
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

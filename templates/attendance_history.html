@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h3><i class="bi bi-calendar-check"></i> История посещаемости: {{ student.full_name }}</h3>
+    </div>
+    <div class="card-body">
+        {% if records %}
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Дата</th>
+                        <th>Предмет</th>
+                        <th>Статус</th>
+                        <th>Преподаватель</th>
+                        <th>Комментарий</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records %}
+                    <tr>
+                        <td>{{ record.date.strftime('%d.%m.%Y') }}</td>
+                        <td>{{ record.subject.name if record.subject else '—' }}</td>
+                        <td>
+                            {% if record.status == 'present' %}
+                                <span class="badge bg-success">✅ Присутствовал</span>
+                            {% elif record.status == 'absent' %}
+                                <span class="badge bg-danger">❌ Отсутствовал</span>
+                            {% elif record.status == 'excused' %}
+                                <span class="badge bg-warning">📝 Уважительная причина</span>
+                            {% elif record.status == 'late' %}
+                                <span class="badge bg-info">⏰ Опоздал</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ record.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ record.teacher.full_name if record.teacher else '—' }}</td>
+                        <td>{{ record.comment or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> Нет записей о посещаемости
+        </div>
+        {% endif %}
+        
+        <div class="mt-3">
+            <a href="{{ url_for('teacher.group_students', group_id=student.group_id) }}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Назад к группе
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
